@@ -1,7 +1,7 @@
 from dataclasses import asdict
 
 from config import TEST_USER_EMAIL, TEST_USER_PASSWORD, API_BASE_URL
-from example import response, payload
+# from example import response, payload
 import requests
 
 from models.user import User

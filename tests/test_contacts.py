@@ -1,7 +1,7 @@
 import requests
 
 from config import API_BASE_URL
-from example import response
+# from example import response
 
 
 def test_get_contacts_without_token():
@@ -16,11 +16,13 @@ def test_get_contacts_with_token_success(auth_headers):
     assert  "contacts" in body
     assert isinstance(body["contacts"], list)
 
-def test_add_contact(auth_headers):
+# def test_add_contact(auth_headers):
+def test_add_contact(auth_headers, unique_email):
     new_contact = {
         "name": "Kristina",
         "lastName": "Tomash",
-        "email": "test123@gmail.com",
+        # "email": "test123@gmail.com",
+        "email": unique_email,
         "phone": "0534343434",
         "address": "street,123",
         "description": "QA"
@@ -32,7 +34,10 @@ def test_add_contact(auth_headers):
 
 
     list_contacts = requests.get(f"{API_BASE_URL}/v1/contacts", headers=auth_headers)
+    assert list_contacts.status_code == 200
+    # мы проверяем успешность ответа сервера до того, как пытаемся извлечь из него JSON и список контактов
     contactsList = list_contacts.json()["contacts"]
+
     contactsMatching = [
         contact
         for contact in contactsList
@@ -43,7 +48,10 @@ def test_add_contact(auth_headers):
            and contact["address"] == new_contact["address"]
            and contact["description"] == new_contact["description"]
     ]
-    assert len(contactsMatching)>0
+    # assert len(contactsMatching)>0
+    # поскольку мы используем уникальный unique_email, логичнее проверить, что найден ровно один контакт
+    assert len(contactsMatching) == 1
+
 
     # def test_add_contact(auth_headers):
     #     new_contact = {
@@ -72,3 +80,314 @@ def test_add_contact(auth_headers):
     #     contacts = response.json()['contacts']
     #
     #     assert new_contact in contacts
+
+def test_add_contact_without_token():
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_negative@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact
+    )
+
+    assert response.status_code == 403  # сервер запрещает Forbidden добавление контакта без авторизации
+
+def test_add_contact_without_name(auth_headers):   # обязательное поле в контакте
+
+    new_contact = {
+        # "name": "Kristina",  # намеренно убираем
+        "lastName": "Tomash",
+        "email": "test_negative@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["name"] == "must not be blank"
+    assert body["path"] == "/v1/contacts"
+
+
+def test_add_contact_without_last_name(auth_headers):   # обязательное поле в контакте
+
+    new_contact = {
+        "name": "Kristina",
+        # "lastName": "Tomash",  # намеренно убираем
+        "email": "test_negative@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["lastName"] == "must not be blank"
+
+
+def test_add_contact_without_email(auth_headers):  # необязательное поле в контакте
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+    assert "Contact was added!" in body["message"]
+
+
+def test_add_contact_without_phone(auth_headers):   # необязательное поле в контакте
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_negative@gmail.com",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+    assert "Contact was added!" in body["message"]
+
+
+def test_add_contact_without_address(auth_headers):   # обязательное поле в контакте
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_negative@gmail.com",
+        "phone": "0534343434",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["address"] == "must not be blank"
+    assert body["path"] == "/v1/contacts"
+
+
+def test_add_contact_without_description(auth_headers): # необязательное поле в контакте
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_negative@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+    assert "Contact was added!" in body["message"]
+
+    def test_add_contact_invalid_email(auth_headers):
+        new_contact = {
+            "name": "Kristina",
+            "lastName": "Tomash",
+            "email": "wrong-email",
+            "phone": "0534343434",
+            "address": "street,123",
+            "description": "QA"
+        }
+
+        response = requests.post(
+            f"{API_BASE_URL}/v1/contacts",
+            json=new_contact,
+            headers=auth_headers
+        )
+
+        print("INVALID EMAIL - STATUS:", response.status_code)
+        print("INVALID EMAIL - BODY:", response.text)
+
+def test_add_contact_invalid_phone(auth_headers):
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_phone@gmail.com",
+        "phone": "abc123",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["phone"] == (
+        "Phone number must contain only digits! And length min 10, max 15!"
+    )
+
+def test_add_contact_invalid_email(auth_headers):
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "wrong-email",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["email"] == "must be a well-formed email address"
+
+def test_add_contact_empty_name(auth_headers):
+
+    new_contact = {
+        "name": "",
+        "lastName": "Tomash",
+        "email": "test_empty_name@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["name"] == "must not be blank"
+
+def test_add_contact_empty_last_name(auth_headers):
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "",
+        "email": "test_empty_lastname@gmail.com",
+        "phone": "0534343434",
+        "address": "street,123",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["lastName"] == "must not be blank"
+
+
+def test_add_contact_empty_address(auth_headers):
+
+    new_contact = {
+        "name": "Kristina",
+        "lastName": "Tomash",
+        "email": "test_empty_address@gmail.com",
+        "phone": "0534343434",
+        "address": "",
+        "description": "QA"
+    }
+
+    response = requests.post(
+        f"{API_BASE_URL}/v1/contacts",
+        json=new_contact,
+        headers=auth_headers
+    )
+
+    assert response.status_code == 400
+
+    body = response.json()
+
+    assert body["status"] == 400
+    assert body["error"] == "Bad Request"
+    assert body["message"]["address"] == "must not be blank"
+
+
