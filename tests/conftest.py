@@ -1,7 +1,11 @@
 import uuid
+from dataclasses import asdict
+
 import pytest
 from config import TEST_USER_EMAIL, TEST_USER_PASSWORD, API_BASE_URL
 import requests
+
+from example import payload, response
 from models.user import User
 from faker import Faker
 from models.contact import Contact
@@ -48,3 +52,12 @@ def contact_data():
         faker.street_address(),
         faker.sentence(nb_words=4)
     )
+
+@pytest.fixture
+def created_contact(auth_headers,contact_data):
+    payload = asdict(contact_data)
+    response = requests.post(f"{API_BASE_URL}/v1/contacts", json=payload, headers=auth_headers)
+    assert response.status_code == 200
+
+    payload["id"] = response.json()["message"].split(": ")[1]
+    return payload
