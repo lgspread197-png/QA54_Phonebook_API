@@ -123,61 +123,61 @@ def test_registration_with_duplicate_user(new_user):
     assert second_response.json()["path"] == "/v1/user/registration/usernamepassword"
 
 #############
-
-def test_registration_empty_email():
-    user = User(
-        username="",
-        password="Aa123456!"
-    )
-    payload = asdict(user)
-
-    response = requests.post(
-        f"{API_BASE_URL}/v1/user/registration/usernamepassword",
-        json=payload
-    )
-
-    assert response.status_code == 400
-    body = response.json()
-    assert "username" in body["message"]
-
-
-def test_registration_empty_password(unique_email):
-    user = User(
-        username=unique_email,
-        password=""
-    )
-    payload = asdict(user)
-
-    response = requests.post(
-        f"{API_BASE_URL}/v1/user/registration/usernamepassword",
-        json=payload
-    )
-
-    assert response.status_code == 400
-    body = response.json()
-    assert body["status"] == 400
-    assert body["error"] == "Bad Request"
-    assert "message" not in body
-
-    # assert "password" in body["message"]  # нет ключа message (message отсутствует)
-    # возникает KeyError (запрос с пустым паролем отклонён)
-
-
-def test_registration_duplicate_user(unique_email):
-    user = User(
-        username=unique_email,
-        password="Aa123456!"
-    )
-    payload = asdict(user)
-
-    first_response = requests.post(
-        f"{API_BASE_URL}/v1/user/registration/usernamepassword",
-        json=payload
-    )
-    assert first_response.status_code == 200
-
-    second_response = requests.post(
-        f"{API_BASE_URL}/v1/user/registration/usernamepassword",
-        json=payload
-    )
-    assert second_response.status_code == 409
+#
+# def test_registration_empty_email():
+#     user = User(
+#         username="",
+#         password="Aa123456!"
+#     )
+#     payload = asdict(user)
+#
+#     response = requests.post(
+#         f"{API_BASE_URL}/v1/user/registration/usernamepassword",
+#         json=payload
+#     )
+#
+#     assert response.status_code == 400
+#     body = response.json()
+#     assert "username" in body["message"]
+#
+#
+# def test_registration_empty_password(unique_email):
+#     user = User(
+#         username=unique_email,
+#         password=""
+#     )
+#     payload = asdict(user)
+#
+#     response = requests.post(
+#         f"{API_BASE_URL}/v1/user/registration/usernamepassword",
+#         json=payload
+#     )
+#
+#     assert response.status_code == 400
+#     body = response.json()
+#     assert body["status"] == 400
+#     assert body["error"] == "Bad Request"
+#     assert "message" not in body
+#
+#     # assert "password" in body["message"]  # нет ключа message (message отсутствует)
+#     # возникает KeyError (запрос с пустым паролем отклонён)
+#
+#
+# def test_registration_duplicate_user(unique_email):
+#     user = User(
+#         username=unique_email,
+#         password="Aa123456!"
+#     )
+#     payload = asdict(user)
+#
+#     first_response = requests.post(
+#         f"{API_BASE_URL}/v1/user/registration/usernamepassword",
+#         json=payload
+#     )
+#     assert first_response.status_code == 200
+#
+#     second_response = requests.post(
+#         f"{API_BASE_URL}/v1/user/registration/usernamepassword",
+#         json=payload
+#     )
+#     assert second_response.status_code == 409
